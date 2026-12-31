@@ -2,13 +2,17 @@ package product
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+var ErrProductNotFound = errors.New("product not found")
+
 type Repository interface {
 	List(ctx context.Context, filter ListFilter) ([]Product, int, error)
+	Delete(ctx context.Context, id string) error
 }
 
 type PostgresRepository struct {
@@ -90,4 +94,24 @@ func (r *PostgresRepository) List(ctx context.Context, filter ListFilter) ([]Pro
 	}
 
 	return products, total, nil
+}
+
+func (r *PostgresRepository) Delete(ctx context.Context, id string) error {
+	const query = `
+		UPDATE products
+		SET status = 'archived', updated_at = NOW()
+		WHERE id = $1
+		  AND status != 'archived'
+	`
+
+	tag, err := r.pool.Exec(ctx, query, id)
+	if err != nil {
+		return fmt.Errorf("archive product: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return ErrProductNotFound
+	}
+
+	return nil
 }

@@ -40,6 +40,7 @@ func New(cfg config.Config, pool *pgxpool.Pool) *http.Server {
 	})
 
 	mux.HandleFunc("GET /api/v1/products", productHandler.List)
+	mux.HandleFunc("DELETE /api/v1/products/{id}", productHandler.Delete)
 
 	return &http.Server{
 		Addr:              ":" + cfg.Port,

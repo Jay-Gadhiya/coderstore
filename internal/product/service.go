@@ -3,6 +3,7 @@ package product
 import (
 	"context"
 	"errors"
+	"regexp"
 )
 
 const (
@@ -10,7 +11,11 @@ const (
 	maxLimit     = 100
 )
 
-var ErrInvalidProductType = errors.New("product type must be 'physical' or 'digital'")
+var (
+	ErrInvalidProductType = errors.New("product type must be 'physical' or 'digital'")
+	ErrInvalidProductID   = errors.New("invalid product id")
+	uuidRegex             = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+)
 
 type Service struct {
 	repo Repository
@@ -46,4 +51,12 @@ func (s *Service) List(ctx context.Context, filter ListFilter) (ListResult, erro
 		Limit:    filter.Limit,
 		Offset:   filter.Offset,
 	}, nil
+}
+
+func (s *Service) Delete(ctx context.Context, id string) error {
+	if !uuidRegex.MatchString(id) {
+		return ErrInvalidProductID
+	}
+
+	return s.repo.Delete(ctx, id)
 }

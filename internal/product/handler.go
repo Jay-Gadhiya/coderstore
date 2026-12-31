@@ -61,3 +61,27 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 
 	httpx.JSON(w, http.StatusOK, result)
 }
+
+func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
+	if err := h.service.Delete(ctx, id); err != nil {
+		if errors.Is(err, ErrInvalidProductID) {
+			httpx.Error(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		if errors.Is(err, ErrProductNotFound) {
+			httpx.Error(w, http.StatusNotFound, err.Error())
+			return
+		}
+
+		log.Printf("delete product error: %v", err)
+		httpx.Error(w, http.StatusInternalServerError, "failed to delete product")
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
