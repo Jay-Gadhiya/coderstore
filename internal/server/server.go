@@ -1,21 +1,45 @@
 package server
 
 import (
+	"context"
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"coderstore/internal/config"
+	"coderstore/internal/product"
 )
 
-func New(cfg config.Config) *http.Server {
+func New(cfg config.Config, pool *pgxpool.Pool) *http.Server {
 	mux := http.NewServeMux()
+
+	// 1. Creates the repository object that will Query products and stock data from database.
+	productRepo := product.NewPostgresRepository(pool)
+
+	// 2. Create and solve buisness logic and executes when it calls.
+	productService := product.NewService(productRepo)
+
+	// 3. Handlers are the “entry gates” that accept HTTP requests and call service methods.
+	productHandler := product.NewHandler(productService)
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
 
-		_, _ = w.Write([]byte(`{"status": "ok"}`))
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+
+		if err := pool.Ping(ctx); err != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"status": "error", "db": "disconnected"}`))
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"status": "ok", "db": "connected"}`))
 	})
+
+	mux.HandleFunc("GET /api/v1/products", productHandler.List)
 
 	return &http.Server{
 		Addr:              ":" + cfg.Port,
