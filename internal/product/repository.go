@@ -12,6 +12,7 @@ var ErrProductNotFound = errors.New("product not found")
 
 type Repository interface {
 	List(ctx context.Context, filter ListFilter) ([]Product, int, error)
+	Create(ctx context.Context, sellerID string, input CreateInput) (Product, error)
 	Delete(ctx context.Context, id string) error
 }
 
@@ -94,6 +95,59 @@ func (r *PostgresRepository) List(ctx context.Context, filter ListFilter) ([]Pro
 	}
 
 	return products, total, nil
+}
+
+func (r *PostgresRepository) Create(ctx context.Context, sellerID string, input CreateInput) (Product, error) {
+	const query = `
+		INSERT INTO products (
+			seller_id,
+			title,
+			description,
+			product_type,
+			price_paise,
+			condition,
+			location,
+			image_urls
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		RETURNING
+			id
+	`
+
+	var p Product
+	if err := r.pool.QueryRow(
+		ctx,
+		query,
+		sellerID,
+		input.Title,
+		input.Description,
+		input.ProductType,
+		*input.PricePaise,
+		input.Condition,
+		input.Location,
+		input.ImageURLs,
+	).Scan(
+		&p.ID,
+		&p.SellerID,
+		&p.Title,
+		&p.Description,
+		&p.ProductType,
+		&p.PricePaise,
+		&p.Condition,
+		&p.Location,
+		&p.Status,
+		&p.ImageURLs,
+		&p.CreatedAt,
+		&p.UpdatedAt,
+	); err != nil {
+		return Product{}, fmt.Errorf("insert product: %w", err)
+	}
+
+	if p.ImageURLs == nil {
+		p.ImageURLs = []string{}
+	}
+
+	return p, nil
 }
 
 func (r *PostgresRepository) Delete(ctx context.Context, id string) error {

@@ -66,6 +66,36 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, result)
 }
 
+func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
+	var input CreateInput
+	if err := httpx.DecodeJSON(w, r, &input); err != nil {
+		httpx.Error(w, http.StatusBadRequest, httpx.CodeInvalidRequest, err.Error())
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+
+	created, err := h.service.Create(ctx, input)
+	if err != nil {
+		var validationErr *ValidationError
+		if errors.As(err, &validationErr) {
+			httpx.Error(w, http.StatusBadRequest, validationErr.Code, validationErr.Message)
+			return
+		}
+
+		slog.ErrorContext(ctx, "create product failed",
+			"request_id", middleware.RequestIDFromContext(ctx),
+			"err", err,
+		)
+		httpx.Error(w, http.StatusInternalServerError, httpx.CodeInternalError, "failed to create product")
+		return
+	}
+
+	w.Header().Set("Location", "/api/v1/products/"+created.ID)
+	httpx.JSON(w, http.StatusCreated, created)
+}
+
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 

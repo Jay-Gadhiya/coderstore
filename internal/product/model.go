@@ -17,6 +17,16 @@ type Product struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
+type CreateInput struct {
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	ProductType string   `json:"product_type"`
+	PricePaise  *int64   `json:"price_paise"`
+	Condition   *string  `json:"condition"`
+	Location    *string  `json:"location"`
+	ImageURLs   []string `json:"image_urls"`
+}
+
 type ListFilter struct {
 	ProductType string
 	Limit       int

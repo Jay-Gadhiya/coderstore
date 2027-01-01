@@ -42,6 +42,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) *http.Server {
 	})
 
 	mux.HandleFunc("GET /api/v1/products", productHandler.List)
+	mux.HandleFunc("POST /api/v1/products", productHandler.Create)
 	mux.HandleFunc("DELETE /api/v1/products/{id}", productHandler.Delete)
 
 	return &http.Server{
