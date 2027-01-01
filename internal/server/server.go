@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coderstore/internal/config"
+	"coderstore/internal/httpx"
 	"coderstore/internal/middleware"
 	"coderstore/internal/product"
 )
@@ -26,19 +27,18 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) *http.Server {
 	productHandler := product.NewHandler(productService)
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
 
 		if err := pool.Ping(ctx); err != nil {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			_, _ = w.Write([]byte(`{"status": "error", "db": "disconnected"}`))
+			httpx.Error(w, http.StatusServiceUnavailable, httpx.CodeDBUnavailable, "database is unavailable")
 			return
 		}
 
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"status": "ok", "db": "connected"}`))
+		httpx.JSON(w, http.StatusOK, map[string]string{
+			"status": "ok",
+			"db":     "connected",
+		})
 	})
 
 	mux.HandleFunc("GET /api/v1/products", productHandler.List)

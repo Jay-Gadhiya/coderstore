@@ -30,7 +30,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	if rawLimit := query.Get("limit"); rawLimit != "" {
 		limit, err := strconv.Atoi(rawLimit)
 		if err != nil {
-			httpx.Error(w, http.StatusBadRequest, "limit must be a valid integer")
+			httpx.Error(w, http.StatusBadRequest, httpx.CodeInvalidRequest, "limit must be a valid integer")
 			return
 		}
 		filter.Limit = limit
@@ -39,7 +39,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	if rawOffset := query.Get("offset"); rawOffset != "" {
 		offset, err := strconv.Atoi(rawOffset)
 		if err != nil {
-			httpx.Error(w, http.StatusBadRequest, "offset must be a valid integer")
+			httpx.Error(w, http.StatusBadRequest, httpx.CodeInvalidRequest, "offset must be a valid integer")
 			return
 		}
 		filter.Offset = offset
@@ -51,7 +51,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	result, err := h.service.List(ctx, filter)
 	if err != nil {
 		if errors.Is(err, ErrInvalidProductType) {
-			httpx.Error(w, http.StatusBadRequest, err.Error())
+			httpx.Error(w, http.StatusBadRequest, CodeInvalidProductType, err.Error())
 			return
 		}
 
@@ -59,7 +59,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 			"request_id", middleware.RequestIDFromContext(ctx),
 			"err", err,
 		)
-		httpx.Error(w, http.StatusInternalServerError, "failed to load products")
+		httpx.Error(w, http.StatusInternalServerError, httpx.CodeInternalError, "failed to load products")
 		return
 	}
 
@@ -74,11 +74,11 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.service.Delete(ctx, id); err != nil {
 		if errors.Is(err, ErrInvalidProductID) {
-			httpx.Error(w, http.StatusBadRequest, err.Error())
+			httpx.Error(w, http.StatusBadRequest, CodeInvalidProductID, err.Error())
 			return
 		}
 		if errors.Is(err, ErrProductNotFound) {
-			httpx.Error(w, http.StatusNotFound, err.Error())
+			httpx.Error(w, http.StatusNotFound, CodeProductNotFound, err.Error())
 			return
 		}
 
@@ -86,7 +86,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 			"request_id", middleware.RequestIDFromContext(ctx),
 			"err", err,
 		)
-		httpx.Error(w, http.StatusInternalServerError, "failed to delete product")
+		httpx.Error(w, http.StatusInternalServerError, httpx.CodeInternalError, "failed to delete product")
 		return
 	}
 

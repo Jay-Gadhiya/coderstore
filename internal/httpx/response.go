@@ -15,8 +15,9 @@ func JSON(w http.ResponseWriter, status int, data any) {
 	}
 }
 
-func Error(w http.ResponseWriter, status int, message string) {
-	JSON(w, status, map[string]string{
-		"error": message,
+func Error(w http.ResponseWriter, status int, code ErrorCode, message string) {
+	JSON(w, status, ErrorResponse{
+		Code:  code,
+		Error: message,
 	})
 }
