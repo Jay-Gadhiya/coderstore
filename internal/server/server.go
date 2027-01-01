@@ -2,16 +2,18 @@ package server
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"coderstore/internal/config"
+	"coderstore/internal/middleware"
 	"coderstore/internal/product"
 )
 
-func New(cfg config.Config, pool *pgxpool.Pool) *http.Server {
+func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) *http.Server {
 	mux := http.NewServeMux()
 
 	// 1. Creates the repository object that will Query products and stock data from database.
@@ -44,7 +46,7 @@ func New(cfg config.Config, pool *pgxpool.Pool) *http.Server {
 
 	return &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           mux,
+		Handler:           middleware.RequestID(middleware.RequestLogger(log, mux)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second,

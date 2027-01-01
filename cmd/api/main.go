@@ -2,27 +2,35 @@ package main
 
 import (
 	"context"
-	"log"
+	"log/slog"
+	"os"
 
 	"coderstore/internal/config"
 	"coderstore/internal/db"
+	"coderstore/internal/logger"
 	"coderstore/internal/server"
 )
 
 func main() {
 	cfg := config.Load()
 
+	log := logger.New(cfg.Env)
+	slog.SetDefault(log)
+
 	pool, err := db.Connect(context.Background(), cfg.DatabaseURL)
 	if err != nil {
-		log.Fatalf("database connection failed: %v", err)
+		log.Error("database connection failed", "err", err)
+		os.Exit(1)
 	}
 	defer pool.Close()
-	log.Println("database connected")
+	log.Info("database connected")
 
-	srv := server.New(cfg, pool)
+	srv := server.New(cfg, pool, log)
 
-	log.Printf("server starting on %s (env=%s)", srv.Addr, cfg.Env)
+	log.Info("server starting", "addr", srv.Addr, "env", cfg.Env)
 	if err := srv.ListenAndServe(); err != nil {
-		log.Fatalf("server failed: %v", err)
+		log.Error("server failed", "err", err)
+		pool.Close()
+		os.Exit(1)
 	}
 }

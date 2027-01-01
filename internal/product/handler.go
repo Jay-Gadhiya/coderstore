@@ -3,12 +3,13 @@ package product
 import (
 	"context"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
 
 	"coderstore/internal/httpx"
+	"coderstore/internal/middleware"
 )
 
 type Handler struct {
@@ -54,7 +55,10 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		log.Printf("list products error: %v", err)
+		slog.ErrorContext(ctx, "list products failed",
+			"request_id", middleware.RequestIDFromContext(ctx),
+			"err", err,
+		)
 		httpx.Error(w, http.StatusInternalServerError, "failed to load products")
 		return
 	}
@@ -78,7 +82,10 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		log.Printf("delete product error: %v", err)
+		slog.ErrorContext(ctx, "delete product failed",
+			"request_id", middleware.RequestIDFromContext(ctx),
+			"err", err,
+		)
 		httpx.Error(w, http.StatusInternalServerError, "failed to delete product")
 		return
 	}
